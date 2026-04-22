@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>课程管理页面</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    /* 全局样式 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    /* Header 样式 */
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    /* 统计区域样式 */
+    .stats-box {
+      background: #f8f9fa;
+      padding: 15px 20px;
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      border-bottom: 1px solid #eee;
+    }
+
+    .stats-box span {
+      margin: 0 5px;
+    }
+
+    /* 搜索和筛选区域样式 */
+    .filter-box {
+      display: flex;
+      gap: 10px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #eee;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 10px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .filter-select-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .filter-select {
+      padding: 10px 35px 10px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      min-width: 120px;
+    }
+
+    .filter-select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .filter-select-wrapper::after {
+      content: '▼';
+      position: absolute;
+      right: 12px;
+      font-size: 10px;
+      color: #666;
+      pointer-events: none;
+    }
+
+    /* 新增课程区域样式 */
+    .add-box {
+      display: flex;
+      gap: 10px;
+      padding: 20px;
+      background: white;
+      border-bottom: 1px solid #eee;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .add-box input {
+      flex: 1;
+      min-width: 150px;
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    .add-box input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .add-box .input-with-select {
+      display: flex;
+      flex: 1;
+      min-width: 200px;
+      gap: 5px;
+    }
+
+    .add-box .category-input {
+      flex: 1;
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .add-box .category-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .add-box select {
+      padding: 12px 30px 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      min-width: 100px;
+    }
+
+    .add-box select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .select-wrapper {
+      position: relative;
+    }
+
+    .select-wrapper::after {
+      content: '▼';
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: #666;
+      pointer-events: none;
+    }
+
+    .add-box button {
+      padding: 12px 25px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .add-box button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    /* 课程列表区域样式 */
+    .course-list {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      min-height: 300px;
+    }
+
+    /* 空状态提示 */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+      font-size: 16px;
+    }
+
+    /* 课程卡片样式 */
+    .card {
+      background: white;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 20px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .card h3 {
+      color: #333;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+
+    /* 分类标签 */
+    .category-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      background: #667eea;
+      color: white;
+      font-size: 12px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+    }
+
+    /* 卡片按钮区域 */
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-actions button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .learn-btn {
+      background: #4caf50;
+      color: white;
+    }
+
+    .learn-btn:hover {
+      background: #45a049;
+    }
+
+    .edit-btn {
+      background: #2196f3;
+      color: white;
+    }
+
+    .edit-btn:hover {
+      background: #1976d2;
+    }
+
+    .delete-btn {
+      background: #f44336;
+      color: white;
+    }
+
+    .delete-btn:hover {
+      background: #d32f2f;
+    }
+
+    /* 编辑模式样式 */
+    .card.editing {
+      border: 2px solid #667eea;
+      background: #f8f9ff;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .edit-form .input-with-select {
+      display: flex;
+      gap: 5px;
+    }
+
+    .edit-form input,
+    .edit-form select {
+      padding: 10px 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .edit-form input:focus,
+    .edit-form select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .edit-form .category-input {
+      flex: 1;
+    }
+
+    .save-btn {
+      background: #4caf50 !important;
+      color: white !important;
+    }
+
+    .cancel-btn {
+      background: #999 !important;
+      color: white !important;
+    }
+
+    /* Footer 样式 */
+    .footer {
+      background: #2c3e50;
+      color: white;
+      text-align: center;
+      padding: 30px 20px;
+    }
+
+    .footer p {
+      margin: 5px 0;
+      font-size: 14px;
+    }
+
+    .footer-note {
+      font-size: 12px !important;
+      opacity: 0.7;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .add-box {
+        flex-direction: column;
+      }
+      
+      .add-box input,
+      .add-box select,
+      .add-box .input-with-select {
+        width: 100%;
+      }
+      
+      .filter-box {
+        flex-direction: column;
+      }
+      
+      .course-list {
+        grid-template-columns: 1fr;
+      }
+      
+      .header h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // 默认课程数据
+    const defaultCourses = [
+      { id: 1, title: "React 基础", desc: "学习 React 的基础知识，包括组件、props、state 等核心概念", category: "前端" },
+      { id: 2, title: "JavaScript 进阶", desc: "深入学习 JavaScript 的高级特性，包括闭包、原型链、异步编程等", category: "前端" },
+      { id: 3, title: "CSS 布局", desc: "掌握 Flexbox 和 Grid 布局技术，实现响应式网页设计", category: "前端" },
+      { id: 4, title: "Node.js 入门", desc: "学习服务器端 JavaScript 开发，构建 RESTful API", category: "后端" }
+    ];
+
+    // 预设分类
+    const presetCategories = ["前端", "后端", "移动端", "数据科学", "人工智能", "其他"];
+
+    // 从 localStorage 加载数据
+    const loadCourses = () => {
+      try {
+        const saved = localStorage.getItem('courses');
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.error('加载数据失败:', e);
+      }
+      return defaultCourses;
+    };
+
+    // 保存数据到 localStorage
+    const saveCourses = (courses) => {
+      try {
+        localStorage.setItem('courses', JSON.stringify(courses));
+      } catch (e) {
+        console.error('保存数据失败:', e);
+      }
+    };
+
+    // Header 组件
+    function Header(props) {
+      return (
+        <header className="header">
+          <h1>{props.title}</h1>
+          <p className="subtitle">—— 课程管理实践</p>
+        </header>
+      );
+    }
+
+    // CourseCard 组件
+    function CourseCard({ 
+      course, 
+      onLearn, 
+      onDelete, 
+      onEdit,
+      isEditing,
+      editName,
+      editDesc,
+      editCategory,
+      setEditName,
+      setEditDesc,
+      setEditCategory,
+      onSaveEdit,
+      onCancelEdit,
+      allCategories
+    }) {
+      const { id, title, desc, category } = course;
+      
+      if (isEditing) {
+        const isCustomCategory = !presetCategories.includes(editCategory) || editCategory === "";
+        
+        return (
+          <div className="card editing">
+            <div className="edit-form">
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="课程名称"
+              />
+              <input
+                type="text"
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                placeholder="课程简介"
+              />
+              <div className="input-with-select">
+                <select 
+                  value={isCustomCategory ? "其他" : editCategory} 
+                  onChange={(e) => {
+                    if (e.target.value === "其他") {
+                      setEditCategory("");
+                    } else {
+                      setEditCategory(e.target.value);
+                    }
+                  }}
+                >
+                  {presetCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                {isCustomCategory || editCategory === "" ? (
+                  <input
+                    type="text"
+                    className="category-input"
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    placeholder="输入自定义分类"
+                  />
+                ) : null}
+              </div>
+              <div className="card-actions">
+                <button className="save-btn" onClick={onSaveEdit}>保存</button>
+                <button className="cancel-btn" onClick={onCancelEdit}>取消</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      
+      return (
+        <div className="card">
+          <span className="category-tag">{category}</span>
+          <h3>{title}</h3>
+          <p>{desc}</p>
+          <div className="card-actions">
+            <button className="learn-btn" onClick={() => onLearn(title)}>学习</button>
+            <button className="edit-btn" onClick={() => onEdit(id)}>编辑</button>
+            <button className="delete-btn" onClick={() => onDelete(id)}>删除</button>
+          </div>
+        </div>
+      );
+    }
+
+    // CourseList 组件
+    function CourseList({ 
+      courses, 
+      onLearn, 
+      onDelete, 
+      onEdit,
+      editingId,
+      editName,
+      editDesc,
+      editCategory,
+      setEditName,
+      setEditDesc,
+      setEditCategory,
+      onSaveEdit,
+      onCancelEdit,
+      allCategories
+    }) {
+      if (courses.length === 0) {
+        return (
+          <div className="course-list">
+            <div className="empty-state">
+              <p>暂无课程，请添加课程！</p>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="course-list">
+          {courses.map(course => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              onLearn={onLearn}
+              onDelete={onDelete}
+              onEdit={onEdit}
+              isEditing={editingId === course.id}
+              editName={editName}
+              editDesc={editDesc}
+              editCategory={editCategory}
+              setEditName={setEditName}
+              setEditDesc={setEditDesc}
+              setEditCategory={setEditCategory}
+              onSaveEdit={onSaveEdit}
+              onCancelEdit={onCancelEdit}
+              allCategories={allCategories}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    // Footer 组件
+    function Footer() {
+      return (
+        <footer className="footer">
+          <p>© 2024 课程管理实验 | 数据保存在本地浏览器</p>
+          <p className="footer-note">刷新页面后数据不会丢失</p>
+        </footer>
+      );
+    }
+
+    // 主应用组件
+    function App() {
+      // 从 localStorage 加载初始数据
+      const [courses, setCourses] = useState(loadCourses);
+      const [newCourseName, setNewCourseName] = useState("");
+      const [newCourseDesc, setNewCourseDesc] = useState("");
+      const [newCourseCategory, setNewCourseCategory] = useState("前端");
+      const [searchKeyword, setSearchKeyword] = useState("");
+      const [categoryFilter, setCategoryFilter] = useState("全部");
+      const [courseCount, setCourseCount] = useState(courses.length);
+      const [editingId, setEditingId] = useState(null);
+      const [editName, setEditName] = useState("");
+      const [editDesc, setEditDesc] = useState("");
+      const [editCategory, setEditCategory] = useState("前端");
+
+      // 数据变化时保存到 localStorage
+      useEffect(() => {
+        saveCourses(courses);
+        setCourseCount(courses.length);
+      }, [courses]);
+
+      // 获取所有分类（从现有课程中提取 + 预设分类）
+      const allCategories = [...new Set([...presetCategories, ...courses.map(c => c.category)])];
+      const filterCategories = ["全部", ...allCategories];
+
+      const handleLearn = (title) => {
+        alert(`开始学习 ${title}！祝你学习愉快！`);
+      };
+
+      const handleAddCourse = () => {
+        if (!newCourseName.trim()) {
+          alert("请输入课程名称！");
+          return;
+        }
+        
+        const category = newCourseCategory.trim() || "其他";
+        
+        const newCourse = {
+          id: Date.now(),
+          title: newCourseName,
+          desc: newCourseDesc || "暂无简介",
+          category: category
+        };
+        
+        setCourses([...courses, newCourse]);
+        setNewCourseName("");
+        setNewCourseDesc("");
+        setNewCourseCategory("前端");
+      };
+
+      const handleDeleteCourse = (id) => {
+        if (confirm("确定要删除这门课程吗？")) {
+          const newCourses = courses.filter(course => course.id !== id);
+          setCourses(newCourses);
+        }
+      };
+
+      const handleEditCourse = (id) => {
+        const course = courses.find(c => c.id === id);
+        setEditingId(id);
+        setEditName(course.title);
+        setEditDesc(course.desc);
+        setEditCategory(course.category);
+      };
+
+      const handleSaveEdit = () => {
+        if (!editName.trim()) {
+          alert("课程名称不能为空！");
+          return;
+        }
+        
+        const category = editCategory.trim() || "其他";
+        
+        const newCourses = courses.map(course => 
+          course.id === editingId 
+            ? { ...course, title: editName, desc: editDesc, category: category }
+            : course
+        );
+        setCourses(newCourses);
+        setEditingId(null);
+        setEditName("");
+        setEditDesc("");
+        setEditCategory("前端");
+      };
+
+      const handleCancelEdit = () => {
+        setEditingId(null);
+        setEditName("");
+        setEditDesc("");
+        setEditCategory("前端");
+      };
+
+      const filteredCourses = courses.filter(course => {
+        const matchSearch = course.title.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+                            course.desc.toLowerCase().includes(searchKeyword.toLowerCase());
+        const matchCategory = categoryFilter === "全部" || course.category === categoryFilter;
+        return matchSearch && matchCategory;
+      });
+
+      // 判断是否为自定义分类（选择"其他"或输入了自定义分类）
+      const isCustomNewCategory = !presetCategories.includes(newCourseCategory) || newCourseCategory === "";
+
+      return (
+        <div className="app">
+          <Header title="课程管理页面" />
+          
+          <div className="stats-box">
+            <span>课程总数：{courseCount}</span>
+            <span> | </span>
+            <span>筛选后：{filteredCourses.length}</span>
+            <span> | </span>
+            <span>数据已自动保存</span>
+          </div>
+          
+          <div className="filter-box">
+            <input
+              type="text"
+              placeholder="搜索课程..."
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              className="search-input"
+            />
+            <div className="filter-select-wrapper">
+              <select 
+                value={categoryFilter} 
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="filter-select"
+              >
+                {filterCategories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          
+          <div className="add-box">
+            <input
+              type="text"
+              placeholder="请输入课程名称"
+              value={newCourseName}
+              onChange={(e) => setNewCourseName(e.target.value)}
+            />
+            <input
+              type="text"
+              placeholder="请输入课程简介"
+              value={newCourseDesc}
+              onChange={(e) => setNewCourseDesc(e.target.value)}
+            />
+            <div className="input-with-select">
+              <div className="select-wrapper">
+                <select 
+                  value={isCustomNewCategory ? "其他" : newCourseCategory} 
+                  onChange={(e) => {
+                    if (e.target.value === "其他") {
+                      setNewCourseCategory("");
+                    } else {
+                      setNewCourseCategory(e.target.value);
+                    }
+                  }}
+                >
+                  {presetCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+              {isCustomNewCategory ? (
+                <input
+                  type="text"
+                  className="category-input"
+                  value={newCourseCategory}
+                  onChange={(e) => setNewCourseCategory(e.target.value)}
+                  placeholder="自定义分类"
+                />
+              ) : null}
+            </div>
+            <button onClick={handleAddCourse}>添加课程</button>
+          </div>
+
+          <CourseList
+            courses={filteredCourses}
+            onLearn={handleLearn}
+            onDelete={handleDeleteCourse}
+            onEdit={handleEditCourse}
+            editingId={editingId}
+            editName={editName}
+            editDesc={editDesc}
+            editCategory={editCategory}
+            setEditName={setEditName}
+            setEditDesc={setEditDesc}
+            setEditCategory={setEditCategory}
+            onSaveEdit={handleSaveEdit}
+            onCancelEdit={handleCancelEdit}
+            allCategories={allCategories}
+          />
+
+          <Footer />
+        </div>
+      );
+    }
+
+    // 渲染应用
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>
+    );
+  </script>
+</body>
+</html>
